@@ -2,7 +2,7 @@
 # about 15 minutes (or at once: Actions, this workflow, Run workflow). Files changed here by hand are overwritten.
 name: Copy igotahunch.com
 on:
-  schedule: [{ cron: '*/15 * * * *' }]
+  schedule: [{ cron: '7,22,37,52 * * * *' }]
   workflow_dispatch:
 permissions: { contents: write, pages: write, actions: write }
 concurrency: copy
