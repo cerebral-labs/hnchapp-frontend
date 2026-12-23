@@ -1,0 +1,31 @@
+# hnchapp.com shows the same pages as igotahunch.com. Edit cerebral-labs/hnch-frontend: this copies its files here within
+# about 15 minutes (or at once: Actions, this workflow, Run workflow). Files changed here by hand are overwritten.
+name: Copy igotahunch.com
+on:
+  schedule: [{ cron: '*/15 * * * *' }]
+  workflow_dispatch:
+permissions: { contents: write, pages: write, actions: write }
+concurrency: copy
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: cerebral-labs/hnch-frontend, path: .source }
+      - name: Copy, keeping this site's own address and files
+        run: |
+          test -s .source/index.html
+          from=$(git -C .source rev-parse --short HEAD)
+          rsync -a --delete --exclude /.git --exclude /.github --exclude /.source --exclude /CNAME --exclude /README.md --exclude '/google*.html' .source/ ./
+          rm -rf .source
+          git add -A
+          git diff --cached --quiet && exit 0
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Copy igotahunch.com at $from"
+          git push
+          # A push made with this token starts no Pages build of its own.
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+      - name: Keep the schedule on
+        # GitHub turns a schedule off after 60 days without a commit.
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/copy-igotahunch.yml/enable"
